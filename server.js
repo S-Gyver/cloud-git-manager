@@ -122,12 +122,19 @@ const server = http.createServer(async (req, res) => {
     return res.end();
   }
 
-  // Serve index.html
+  // Serve index.html & logo.svg
   if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) {
     const htmlPath = path.join(__dirname, 'index.html');
     if (fs.existsSync(htmlPath)) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       return fs.createReadStream(htmlPath).pipe(res);
+    }
+  }
+  if (req.method === 'GET' && pathname === '/logo.svg') {
+    const svgPath = path.join(__dirname, 'logo.svg');
+    if (fs.existsSync(svgPath)) {
+      res.writeHead(200, { 'Content-Type': 'image/svg+xml' });
+      return fs.createReadStream(svgPath).pipe(res);
     }
   }
 
