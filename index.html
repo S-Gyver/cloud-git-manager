@@ -1,0 +1,1900 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gyver Cloud &amp; Git Workspace</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            headline: ['"Mali"', '"IBM Plex Sans Thai"', 'sans-serif'],
+            body: ['"Mali"', '"IBM Plex Sans Thai"', 'sans-serif'],
+            mono: ['"Fira Code"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Mali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <style>
+    html, body, button, input, select, textarea {
+      font-family: 'Mali', 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    input[type="password"] {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .font-mono, code, pre, #ghEditorTextarea {
+      font-family: 'Fira Code', monospace !important;
+    }
+    body {
+      background-color: #0b1120;
+      background-image:
+        radial-gradient(ellipse 65% 50% at 12% 8%, rgba(139, 92, 246, 0.20), transparent 60%),
+        radial-gradient(ellipse 55% 45% at 88% 12%, rgba(56, 189, 248, 0.16), transparent 60%),
+        radial-gradient(ellipse 50% 45% at 50% 95%, rgba(16, 185, 129, 0.12), transparent 65%);
+      background-attachment: fixed;
+    }
+    .ws-glass {
+      background: rgba(11, 17, 32, 0.72);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    .ws-card {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      backdrop-filter: blur(12px);
+    }
+    .ws-card:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(52, 211, 153, 0.35) transparent;
+    }
+    *::-webkit-scrollbar { width: 6px; height: 6px; }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 9999px; }
+    *::-webkit-scrollbar-thumb:hover { background: rgba(52, 211, 153, 0.65); }
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      vertical-align: middle;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    [hidden] { display: none !important; }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.96) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    dialog[open] { animation: popIn 160ms cubic-bezier(0.2, 0, 0, 1); }
+    #toast.show { animation: toastIn 180ms cubic-bezier(0.2, 0, 0, 1); }
+  </style>
+</head>
+<body class="text-slate-100 font-body antialiased min-h-screen flex flex-col lg:flex-row selection:bg-sky-400/30">
+
+  <!-- Left Sidebar (Gyver Workspace Glass Rail) -->
+  <aside class="ws-glass w-full lg:w-64 shrink-0 border-b lg:border-b-0 lg:border-r border-white/10 flex flex-col justify-between">
+    <div>
+      <!-- Brand (Gyver Workspace Signature) -->
+      <div class="px-4 h-14 flex items-center justify-between border-b border-white/10">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-fuchsia-500 via-purple-500 to-indigo-500 shadow-[0_0_16px_rgba(192,132,252,0.5)]">
+            <span class="grid grid-cols-2 gap-0.5">
+              <span class="h-1.5 w-1.5 rounded-xs bg-white"></span>
+              <span class="h-1.5 w-1.5 rounded-xs bg-white/80"></span>
+              <span class="h-1.5 w-1.5 rounded-xs bg-white/80"></span>
+              <span class="h-1.5 w-1.5 rounded-xs bg-white"></span>
+            </span>
+          </div>
+          <div class="min-w-0 flex items-center gap-1.5">
+            <h1 class="font-headline text-sm font-bold tracking-tight text-sky-300 truncate">Cloud &amp; Git</h1>
+            <span class="rounded-full bg-sky-400/20 px-2 py-0.5 text-[10px] font-bold text-sky-200 shrink-0">v2.0</span>
+          </div>
+        </div>
+        <button id="openSettingsMobileBtn" type="button" class="lg:hidden w-8 h-8 inline-flex items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-slate-300 hover:text-white" title="ตั้งค่า">
+          <span class="material-symbols-outlined text-[18px]">settings</span>
+        </button>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="p-3 flex lg:flex-col gap-1.5 overflow-x-auto">
+        <button id="navCloudinaryBtn" type="button" class="nav-tab flex-1 lg:flex-none flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-left transition-all bg-sky-500/20 text-sky-200 border border-sky-400/35 shadow-[0_0_18px_rgba(56,189,248,0.12)]">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="material-symbols-outlined text-[20px] text-sky-300">cloud</span>
+            <span class="font-headline text-sm font-bold truncate">Cloudinary</span>
+          </span>
+          <span id="cldStatusDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0" title="สถานะ Cloudinary"></span>
+        </button>
+
+        <button id="navGithubBtn" type="button" class="nav-tab flex-1 lg:flex-none flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-left transition-all text-slate-300 hover:text-white hover:bg-white/[0.06] border border-transparent">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="material-symbols-outlined text-[20px] text-emerald-300">code_blocks</span>
+            <span class="font-headline text-sm font-bold truncate">GitHub Repos</span>
+          </span>
+          <span id="ghStatusDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0" title="สถานะ GitHub"></span>
+        </button>
+      </nav>
+
+      <!-- Cloudinary Usage Mini Card -->
+      <div id="cldUsageCard" class="hidden lg:block mx-3 mt-2 p-3.5 rounded-2xl border border-white/10 bg-white/[0.04]">
+        <div class="flex items-center justify-between text-xs mb-2">
+          <span class="font-headline font-semibold text-slate-300">พื้นที่ Cloudinary</span>
+          <span id="cldUsagePct" class="font-mono font-bold text-sky-300">-</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+          <div id="cldUsageBar" class="h-full bg-gradient-to-r from-fuchsia-400 via-sky-400 to-emerald-400 transition-all" style="width: 0%"></div>
+        </div>
+        <p id="cldUsageDetail" class="mt-2 font-mono text-[11px] text-slate-400 whitespace-pre-line leading-relaxed">รอเชื่อมต่อ Proxy...</p>
+      </div>
+    </div>
+
+    <!-- Bottom Settings -->
+    <div class="hidden lg:flex flex-col gap-2 p-3 border-t border-white/10">
+      <div id="ghUserMini" class="hidden items-center gap-2 px-2.5 py-1.5 rounded-full border border-white/10 bg-white/[0.05]">
+        <img id="ghUserAvatar" src="" alt="" class="w-6 h-6 rounded-full object-cover ring-1 ring-white/20" />
+        <span id="ghUserLogin" class="text-xs font-semibold text-slate-200 truncate"></span>
+      </div>
+      <button id="openSettingsBtn" type="button" class="w-full flex items-center justify-between gap-2 px-3.5 py-2 rounded-full border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 font-headline text-xs font-bold transition-all">
+        <span class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[17px] text-sky-300">settings</span>
+          <span>ตั้งค่า API &amp; Token</span>
+        </span>
+        <span id="vaultCountBadge" class="px-1.5 py-0.5 rounded-full bg-fuchsia-500/20 text-fuchsia-200 font-mono text-[10px] font-bold shrink-0">0</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 min-w-0 flex flex-col">
+
+    <!-- ================================================================
+         VIEW 1: CLOUDINARY MANAGER
+         ================================================================ -->
+    <section id="cloudinaryView" class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="ws-glass sticky top-0 z-20 px-4 lg:px-6 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <div class="relative flex-1 max-w-sm">
+            <span class="material-symbols-outlined text-[18px] text-sky-300 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+            <input id="cldSearchInput" type="search" placeholder="ค้นหาไฟล์ใน Cloudinary..." class="w-full h-9 pl-10 pr-3.5 rounded-full bg-white/[0.06] border border-white/15 text-sm text-white placeholder:text-slate-400 focus:border-sky-400/60 focus:ring-1 focus:ring-sky-400/40" />
+          </div>
+          <select id="cldTypeFilter" class="h-9 px-3.5 rounded-full bg-[#0f172a] border border-white/15 text-xs font-semibold text-slate-200 focus:border-sky-400/60 focus:ring-1 focus:ring-sky-400/40">
+            <option value="all">ทุกประเภท</option>
+            <option value="image">รูปภาพ</option>
+            <option value="video">วิดีโอ</option>
+            <option value="raw">ไฟล์ Raw</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="cldNewFolderBtn" type="button" class="h-9 inline-flex items-center gap-1.5 px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-slate-100 border border-white/15 text-xs font-bold transition-colors">
+            <span class="material-symbols-outlined text-[18px] text-amber-300">create_new_folder</span>
+            <span class="hidden sm:inline">สร้างโฟลเดอร์</span>
+          </button>
+          <button id="cldUploadBtn" type="button" class="h-9 inline-flex items-center gap-1.5 px-4 rounded-full bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white font-bold text-xs shadow-[0_0_16px_rgba(56,189,248,0.3)] transition-all">
+            <span class="material-symbols-outlined text-[18px]">cloud_upload</span>
+            <span>อัปโหลดไฟล์</span>
+          </button>
+          <input id="cldFileInput" type="file" multiple hidden />
+          <button id="cldRefreshBtn" type="button" title="รีเฟรช" class="w-9 h-9 inline-flex items-center justify-center rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 border border-white/15 transition-colors">
+            <span class="material-symbols-outlined text-[18px]">refresh</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Breadcrumb & Batch Bar -->
+      <div class="px-4 lg:px-6 py-2.5 border-b border-white/10 bg-[#0b1120]/45 backdrop-blur-md flex flex-wrap items-center justify-between gap-2">
+        <div id="cldBreadcrumbs" class="flex items-center gap-1 flex-wrap text-sm"></div>
+        <div class="flex items-center gap-2">
+          <span id="cldItemCount" class="font-mono text-xs text-zinc-400">0 รายการ</span>
+          <button id="cldBatchDeleteBtn" type="button" class="hidden h-7 inline-flex items-center gap-1 px-2.5 rounded-md bg-red-500/15 text-red-400 hover:bg-red-500/25 border border-red-500/30 text-xs font-headline transition-colors">
+            <span class="material-symbols-outlined text-[15px]">delete</span>
+            <span id="cldBatchDeleteLabel">ลบที่เลือก (0)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Cloudinary Body -->
+      <div id="cldDropArea" class="flex-1 p-4 lg:p-6">
+        <!-- Setup Notice (shown when proxy is offline/unconfigured) -->
+        <div id="cldSetupNotice" class="hidden max-w-xl mx-auto my-8 p-6 rounded-2xl bg-zinc-900 border border-zinc-800 flex flex-col gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[24px]">cloud_off</span>
+            </div>
+            <div>
+              <h2 class="font-headline text-base font-semibold text-white">ยังไม่ได้เชื่อมต่อ Cloudinary Proxy</h2>
+              <p id="cldSetupErrorText" class="text-xs text-zinc-400 mt-0.5">ต้องรัน server.js (หรือ Cloudflare Worker) เพื่อเข้าถึง Cloudinary Admin API อย่างปลอดภัย</p>
+            </div>
+          </div>
+          <ol class="text-sm text-zinc-300 space-y-2 list-decimal list-inside bg-zinc-950/70 p-4 rounded-xl border border-zinc-800/80">
+            <li>เปิดไฟล์ <code class="font-mono text-sky-400">.env.example</code> แล้วบันทึกเป็น <code class="font-mono text-sky-400">.env</code></li>
+            <li>ใส่ <code class="font-mono text-amber-300">CLOUDINARY_API_KEY</code> และ <code class="font-mono text-amber-300">CLOUDINARY_API_SECRET</code> จาก Cloudinary Dashboard</li>
+            <li>ดับเบิลคลิก <code class="font-mono text-emerald-400">start.bat</code> หรือรัน <code class="font-mono text-emerald-400">node server.js</code></li>
+          </ol>
+          <div class="flex items-center gap-2">
+            <button id="cldRetryBtn" type="button" class="px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-zinc-950 font-headline text-xs font-semibold">ลองเชื่อมต่อใหม่</button>
+            <button id="cldOpenSettingsBtn" type="button" class="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-headline text-xs">ตั้งค่า Proxy URL</button>
+          </div>
+        </div>
+
+        <!-- Loading -->
+        <div id="cldLoading" class="hidden py-16 flex flex-col items-center gap-2 text-zinc-400">
+          <span class="material-symbols-outlined text-[32px] animate-spin text-sky-400">progress_activity</span>
+          <p class="text-sm">กำลังโหลดข้อมูลจาก Cloudinary...</p>
+        </div>
+
+        <!-- Empty -->
+        <div id="cldEmpty" class="hidden py-16 flex flex-col items-center gap-2 text-zinc-500 text-center">
+          <span class="material-symbols-outlined text-[40px]">folder_open</span>
+          <p class="font-headline text-sm text-zinc-300">ไม่มีไฟล์หรือโฟลเดอร์ในตำแหน่งนี้</p>
+          <p class="text-xs">ลากไฟล์มาวางบนหน้านี้เพื่ออัปโหลดเข้าโฟลเดอร์นี้ได้เลย</p>
+        </div>
+
+        <!-- Folders Grid -->
+        <div id="cldFoldersGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3 mb-5"></div>
+
+        <!-- Files Grid -->
+        <div id="cldFilesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         VIEW 2: GITHUB REPO MANAGER
+         ================================================================ -->
+    <section id="githubView" class="hidden flex-1 flex-col min-w-0">
+      <!-- Top Bar (Repo List Mode) -->
+      <header id="ghListHeader" class="ws-glass sticky top-0 z-20 px-4 lg:px-6 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <div class="relative flex-1 max-w-sm">
+            <span class="material-symbols-outlined text-[18px] text-emerald-300 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+            <input id="ghRepoSearch" type="search" placeholder="ค้นหา Repository..." class="w-full h-9 pl-10 pr-3.5 rounded-full bg-white/[0.06] border border-white/15 text-sm text-white placeholder:text-slate-400 focus:border-emerald-400/60 focus:ring-1 focus:ring-emerald-400/40" />
+          </div>
+          <select id="ghVisibilityFilter" class="h-9 px-3.5 rounded-full bg-[#0f172a] border border-white/15 text-xs font-semibold text-slate-200 focus:border-emerald-400/60">
+            <option value="all">ทั้งหมด</option>
+            <option value="public">Public</option>
+            <option value="private">Private</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="ghNewRepoBtn" type="button" class="h-9 inline-flex items-center gap-1.5 px-4 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold text-xs shadow-[0_0_16px_rgba(16,185,129,0.3)] transition-all">
+            <span class="material-symbols-outlined text-[18px]">add</span>
+            <span>สร้าง Repo ใหม่</span>
+          </button>
+          <button id="ghRefreshReposBtn" type="button" title="รีเฟรช" class="w-9 h-9 inline-flex items-center justify-center rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 border border-white/15 transition-colors">
+            <span class="material-symbols-outlined text-[18px]">refresh</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Top Bar (Inside Repo Explorer Mode) -->
+      <header id="ghRepoHeader" class="ws-glass hidden sticky top-0 z-20 px-4 lg:px-6 py-3 border-b border-white/10 flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="ghBackToReposBtn" type="button" class="h-8 inline-flex items-center gap-1 px-3 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 border border-white/15 text-xs font-bold">
+            <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+            <span>Repos</span>
+          </button>
+          <h2 id="ghActiveRepoTitle" class="font-mono text-sm font-semibold text-sky-300 truncate"></h2>
+          <span id="ghActiveRepoBranch" class="px-2.5 py-0.5 rounded-full bg-sky-400/20 text-sky-200 font-mono text-[11px] font-bold shrink-0">main</span>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="ghNewFileBtn" type="button" class="h-8 inline-flex items-center gap-1 px-3 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 border border-white/15 text-xs font-bold">
+            <span class="material-symbols-outlined text-[16px] text-emerald-300">note_add</span>
+            <span>สร้างไฟล์</span>
+          </button>
+          <button id="ghUploadFileBtn" type="button" class="h-8 inline-flex items-center gap-1 px-3.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold text-xs">
+            <span class="material-symbols-outlined text-[16px]">upload</span>
+            <span>อัปโหลดขึ้น Repo</span>
+          </button>
+          <input id="ghFileInput" type="file" multiple hidden />
+          <button id="ghCommitsBtn" type="button" class="h-8 inline-flex items-center gap-1 px-3 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 border border-white/15 text-xs font-bold">
+            <span class="material-symbols-outlined text-[16px] text-sky-300">history</span>
+            <span class="hidden sm:inline">Commits</span>
+          </button>
+          <a id="ghOpenExternalLink" href="#" target="_blank" rel="noopener" class="h-8 inline-flex items-center gap-1 px-2.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 border border-white/15 text-xs" title="เปิดบน GitHub.com">
+            <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- GitHub Body -->
+      <div class="flex-1 p-4 lg:p-6">
+        <!-- Setup Notice (No GitHub PAT) -->
+        <div id="ghSetupNotice" class="hidden max-w-xl mx-auto my-8 p-6 rounded-2xl bg-zinc-900 border border-zinc-800 flex flex-col gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[24px]">key</span>
+            </div>
+            <div>
+              <h2 class="font-headline text-base font-semibold text-white">เชื่อมต่อ GitHub Personal Access Token</h2>
+              <p class="text-xs text-zinc-400 mt-0.5">เรียก GitHub API ตรงจากเบราว์เซอร์ได้ทันที ไม่ต้องใช้เซิร์ฟเวอร์กลาง</p>
+            </div>
+          </div>
+          <ol class="text-sm text-zinc-300 space-y-2 list-decimal list-inside bg-zinc-950/70 p-4 rounded-xl border border-zinc-800/80">
+            <li>ไปที่ <a href="https://github.com/settings/tokens/new?scopes=repo,delete_repo&description=Cloud-Git-Manager" target="_blank" rel="noopener" class="text-emerald-400 underline">GitHub Settings → Personal Access Tokens (Classic)</a></li>
+            <li>ติ๊กสิทธิ์ <code class="font-mono text-emerald-300">repo</code> (และ <code class="font-mono text-amber-300">delete_repo</code> ถ้าต้องการลบ Repo จากหน้านี้)</li>
+            <li>กด Generate token แล้วนำมาวางในหน้าตั้งค่า</li>
+          </ol>
+          <div>
+            <button id="ghOpenSettingsBtn" type="button" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-headline text-xs font-semibold">ใส่ GitHub Token เลย</button>
+          </div>
+        </div>
+
+        <!-- Loading -->
+        <div id="ghLoading" class="hidden py-16 flex flex-col items-center gap-2 text-zinc-400">
+          <span class="material-symbols-outlined text-[32px] animate-spin text-emerald-400">progress_activity</span>
+          <p class="text-sm">กำลังโหลดข้อมูลจาก GitHub...</p>
+        </div>
+
+        <!-- Repo Cards Grid -->
+        <div id="ghReposGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+
+        <!-- Repo Explorer View -->
+        <div id="ghExplorerWrap" class="hidden flex-col gap-3">
+          <div id="ghBreadcrumbs" class="px-3.5 py-2 rounded-xl border border-white/10 bg-white/[0.04] backdrop-blur-md flex items-center gap-1 flex-wrap text-sm"></div>
+          <div id="ghFilesList" class="rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-md divide-y divide-white/10 overflow-hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         VIEW 3: SETTINGS & TEAM API VAULT
+         ================================================================ -->
+    <section id="settingsView" class="hidden flex-1 flex-col min-w-0">
+      <header class="ws-glass sticky top-0 z-20 px-4 lg:px-6 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="material-symbols-outlined text-[22px] text-fuchsia-300">vpn_key</span>
+          <div>
+            <h2 class="font-headline text-sm font-bold text-white">ตั้งค่า &amp; คลัง API ของทีม</h2>
+            <p class="text-[11px] text-slate-400">เก็บ API Key / Config ไว้ที่เดียว กดคัดลอกส่งให้คนในทีมได้ทันที</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="vaultCopyEnvBtn" type="button" class="h-9 inline-flex items-center gap-1.5 px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-slate-100 border border-white/15 text-xs font-bold transition-colors" title="คัดลอกค่าที่เลือก (หรือทั้งหมด) เป็นรูปแบบ .env ส่งให้ทีม">
+            <span class="material-symbols-outlined text-[16px] text-emerald-300">content_copy</span>
+            <span>คัดลอกเป็น .env</span>
+          </button>
+          <button id="vaultCopyJsonBtn" type="button" class="h-9 inline-flex items-center gap-1.5 px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-slate-100 border border-white/15 text-xs font-bold transition-colors" title="คัดลอกเป็น JSON">
+            <span class="material-symbols-outlined text-[16px] text-sky-300">data_object</span>
+            <span>คัดลอก JSON</span>
+          </button>
+          <button id="vaultAddBtn" type="button" class="h-9 inline-flex items-center gap-1.5 px-4 rounded-full bg-gradient-to-r from-fuchsia-500 to-purple-500 hover:from-fuchsia-400 hover:to-purple-400 text-white font-bold text-xs shadow-[0_0_16px_rgba(217,70,239,0.3)] transition-all">
+            <span class="material-symbols-outlined text-[18px]">add</span>
+            <span>เพิ่ม API ใหม่</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="flex-1 p-4 lg:p-6 flex flex-col gap-6 max-w-5xl w-full">
+        <!-- Quick App Connection Card -->
+        <div class="ws-card rounded-2xl p-5 flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h3 class="font-headline text-sm font-bold text-sky-300 flex items-center gap-2">
+              <span class="material-symbols-outlined text-[18px]">link</span>
+              <span>การเชื่อมต่อหลักของเว็บนี้</span>
+            </h3>
+            <button id="svSaveConnBtn" type="button" class="h-8 px-4 rounded-full bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition-colors">บันทึกการเชื่อมต่อ</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <label class="flex flex-col gap-1">
+              <span class="text-xs text-slate-300 font-semibold">Cloudinary Proxy URL</span>
+              <input id="svProxyUrl" type="url" placeholder="http://localhost:8787" class="h-9 px-3 rounded-xl bg-[#0b1120]/80 border border-white/15 font-mono text-xs text-white focus:border-sky-400" />
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-xs text-slate-300 font-semibold">GitHub Username</span>
+              <input id="svGhUser" type="text" placeholder="S-Gyver" class="h-9 px-3 rounded-xl bg-[#0b1120]/80 border border-white/15 font-mono text-xs text-white focus:border-emerald-400" />
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-xs text-slate-300 font-semibold flex items-center justify-between">
+                <span>GitHub Token (PAT)</span>
+                <a href="https://github.com/settings/tokens/new?scopes=repo,delete_repo&description=Gyver-Cloud-Git-Manager" target="_blank" rel="noopener" class="text-[11px] text-emerald-300 hover:underline">สร้าง Token ↗</a>
+              </span>
+              <div class="relative flex items-center">
+                <input id="svGhToken" type="password" placeholder="ghp_xxxxxxxxxxxx" class="w-full h-9 pl-3 pr-9 rounded-xl bg-[#0b1120]/80 border border-white/15 font-mono text-xs text-white focus:border-emerald-400" />
+                <button id="svToggleGhTokenBtn" type="button" class="absolute right-2 text-slate-400 hover:text-white" title="แสดง/ซ่อน Token">
+                  <span class="material-symbols-outlined text-[17px]">visibility</span>
+                </button>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Team API Vault List -->
+        <div class="flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+              <div class="relative flex-1 max-w-xs">
+                <span class="material-symbols-outlined text-[17px] text-fuchsia-300 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                <input id="vaultSearchInput" type="search" placeholder="ค้นหาชื่อ API หรือบริการ..." class="w-full h-9 pl-9 pr-3 rounded-full bg-white/[0.06] border border-white/15 text-xs text-white placeholder:text-slate-400 focus:border-fuchsia-400/60" />
+              </div>
+              <select id="vaultServiceFilter" class="h-9 px-3 rounded-full bg-[#0f172a] border border-white/15 text-xs font-semibold text-slate-200">
+                <option value="all">ทุกบริการ</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="vaultRevealAllBtn" type="button" class="h-8 inline-flex items-center gap-1 px-3 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 border border-white/15 text-xs">
+                <span id="vaultRevealAllIcon" class="material-symbols-outlined text-[15px]">visibility</span>
+                <span id="vaultRevealAllText">แสดงค่าทั้งหมด</span>
+              </button>
+              <button id="vaultImportEnvBtn" type="button" class="h-8 inline-flex items-center gap-1 px-3 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 border border-white/15 text-xs">
+                <span class="material-symbols-outlined text-[15px]">upload_file</span>
+                <span>วาง .env นำเข้า</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="vaultList" class="flex flex-col gap-2.5"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================================================================
+       MODALS
+       ================================================================ -->
+
+  <!-- Add / Edit API Vault Item Modal -->
+  <dialog id="vaultModal" class="w-[calc(100vw-2rem)] max-w-md rounded-2xl bg-[#0f172a]/95 backdrop-blur-xl text-slate-100 border border-white/15 p-0 shadow-2xl backdrop:bg-black/75 backdrop:backdrop-blur-xs">
+    <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+      <h3 id="vaultModalTitle" class="font-headline text-sm font-bold text-white">เพิ่ม API Key ใหม่</h3>
+      <button id="vaultModalCloseBtn" type="button" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-white/10">
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
+    </div>
+    <div class="p-5 flex flex-col gap-3.5">
+      <label class="flex flex-col gap-1">
+        <span class="text-xs text-slate-300 font-semibold">บริการ / หมวดหมู่ (เช่น Cloudinary, Supabase, Gemini, GitHub)</span>
+        <input id="vmService" type="text" placeholder="เช่น Gemini AI" class="w-full px-3 py-2 rounded-xl bg-[#0b1120] border border-white/15 text-sm text-white focus:border-fuchsia-400" />
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="text-xs text-slate-300 font-semibold">ชื่อตัวแปร (Key Name)</span>
+        <input id="vmKey" type="text" placeholder="เช่น GEMINI_API_KEY" class="w-full px-3 py-2 rounded-xl bg-[#0b1120] border border-white/15 font-mono text-xs text-white focus:border-fuchsia-400" />
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="text-xs text-slate-300 font-semibold">ค่า API / Token (Value)</span>
+        <textarea id="vmValue" rows="2" placeholder="วางค่า Key / URL / Secret ที่นี่..." class="w-full px-3 py-2 rounded-xl bg-[#0b1120] border border-white/15 font-mono text-xs text-white focus:border-fuchsia-400"></textarea>
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="text-xs text-slate-300 font-semibold">หมายเหตุสำหรับทีม (ไม่บังคับ)</span>
+        <input id="vmNote" type="text" placeholder="เช่น ใช้ตรวจสลิปในเว็บ workspace" class="w-full px-3 py-2 rounded-xl bg-[#0b1120] border border-white/15 text-xs text-white focus:border-fuchsia-400" />
+      </label>
+      <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+        <input id="vmSecret" type="checkbox" checked class="rounded bg-[#0b1120] border-white/20 text-fuchsia-500" />
+        <span>ซ่อนค่าเป็นจุด (••••) เวลาแสดงบนหน้าจอ</span>
+      </label>
+    </div>
+    <div class="px-5 py-3.5 border-t border-white/10 bg-[#0b1120]/50 flex justify-end gap-2">
+      <button id="vaultModalCancelBtn" type="button" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-bold">ยกเลิก</button>
+      <button id="vaultModalSaveBtn" type="button" class="px-4 py-2 rounded-full bg-gradient-to-r from-fuchsia-500 to-purple-500 hover:from-fuchsia-400 hover:to-purple-400 text-white text-xs font-bold">บันทึก</button>
+    </div>
+  </dialog>
+
+  <!-- Settings Modal -->
+  <dialog id="settingsModal" class="w-[calc(100vw-2rem)] max-w-lg rounded-2xl bg-[#0f172a]/95 backdrop-blur-xl text-slate-100 border border-white/15 p-0 shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-xs">
+    <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+      <h3 class="font-headline text-base font-semibold">ตั้งค่าการเชื่อมต่อ</h3>
+      <button id="settingsCloseBtn" type="button" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800">
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
+    </div>
+    <div class="p-5 flex flex-col gap-4">
+      <label class="flex flex-col gap-1.5">
+        <span class="font-headline text-xs text-zinc-300">Cloudinary Proxy URL (Local Server หรือ Cloudflare Worker)</span>
+        <input id="cfgCldProxy" type="url" placeholder="http://localhost:8787" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-700 font-mono text-xs text-zinc-100 focus:border-sky-500" />
+        <span class="text-[11px] text-zinc-500">ค่าเริ่มต้นคือ http://localhost:8787 (เมื่อรัน start.bat)</span>
+      </label>
+
+      <label class="flex flex-col gap-1.5">
+        <span class="font-headline text-xs text-zinc-300">GitHub Personal Access Token (PAT)</span>
+        <input id="cfgGhToken" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-700 font-mono text-xs text-zinc-100 focus:border-emerald-500" />
+        <span class="text-[11px] text-zinc-500">เก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น (localStorage)</span>
+      </label>
+    </div>
+    <div class="px-5 py-3.5 border-t border-zinc-800 bg-zinc-950/50 flex items-center justify-end gap-2">
+      <button id="settingsCancelBtn" type="button" class="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-headline">ยกเลิก</button>
+      <button id="settingsSaveBtn" type="button" class="px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-zinc-950 text-xs font-headline font-semibold">บันทึกและเชื่อมต่อ</button>
+    </div>
+  </dialog>
+
+  <!-- Cloudinary Asset Preview & Details Modal -->
+  <dialog id="cldPreviewModal" class="w-[calc(100vw-2rem)] max-w-4xl max-h-[90vh] rounded-2xl bg-[#0f172a]/95 backdrop-blur-xl text-slate-100 border border-white/15 p-0 shadow-2xl backdrop:bg-black/80 backdrop:backdrop-blur-xs overflow-hidden">
+    <div class="flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 border-b border-zinc-800 flex items-center justify-between gap-3">
+        <h3 id="cldPrevTitle" class="font-mono text-sm font-medium truncate"></h3>
+        <button id="cldPrevCloseBtn" type="button" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <div id="cldPrevStage" class="flex-1 min-h-[260px] max-h-[58vh] bg-zinc-950 flex items-center justify-center overflow-auto p-4"></div>
+      <div class="p-4 border-t border-zinc-800 bg-zinc-900 flex flex-col gap-3">
+        <div id="cldPrevMeta" class="font-mono text-xs text-zinc-400 flex flex-wrap gap-x-4 gap-y-1"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="cldPrevCopyBtn" type="button" class="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-headline">
+              <span class="material-symbols-outlined text-[16px]">link</span>
+              <span>คัดลอก URL</span>
+            </button>
+            <a id="cldPrevOpenBtn" href="#" target="_blank" rel="noopener" class="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-headline">
+              <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+              <span>เปิดแท็บใหม่</span>
+            </a>
+            <button id="cldPrevRenameBtn" type="button" class="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-headline">
+              <span class="material-symbols-outlined text-[16px]">drive_file_rename_outline</span>
+              <span>เปลี่ยนชื่อ / ย้าย</span>
+            </button>
+          </div>
+          <button id="cldPrevDeleteBtn" type="button" class="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/30 text-xs font-headline">
+            <span class="material-symbols-outlined text-[16px]">delete_forever</span>
+            <span>ลบถาวรจาก Cloudinary</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- GitHub Code Editor Modal -->
+  <dialog id="ghEditorModal" class="w-[95vw] max-w-5xl h-[88vh] rounded-2xl bg-[#0f172a]/95 backdrop-blur-xl text-slate-100 border border-white/15 p-0 shadow-2xl backdrop:bg-black/80 backdrop:backdrop-blur-xs overflow-hidden">
+    <div class="h-full flex flex-col">
+      <div class="px-5 py-3 border-b border-zinc-800 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="material-symbols-outlined text-[20px] text-emerald-400">code</span>
+          <input id="ghEditorPathInput" type="text" class="bg-zinc-950 border border-zinc-700 rounded-md px-2.5 py-1 font-mono text-xs text-zinc-100 w-64 sm:w-96 focus:border-emerald-500" placeholder="path/to/file.js" />
+        </div>
+        <button id="ghEditorCloseBtn" type="button" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <div id="ghEditorBody" class="flex-1 min-h-0 flex flex-col">
+        <textarea id="ghEditorTextarea" spellcheck="false" class="flex-1 w-full p-4 bg-zinc-950 text-zinc-100 font-mono text-xs leading-relaxed border-0 resize-none focus:ring-0"></textarea>
+      </div>
+      <div class="px-5 py-3 border-t border-zinc-800 bg-zinc-900 flex flex-wrap items-center justify-between gap-2">
+        <input id="ghCommitMsgInput" type="text" placeholder="Commit message..." class="flex-1 min-w-[200px] h-9 px-3 rounded-lg bg-zinc-950 border border-zinc-700 text-xs text-zinc-100 focus:border-emerald-500" />
+        <div class="flex items-center gap-2">
+          <button id="ghEditorDeleteBtn" type="button" class="hidden h-9 inline-flex items-center gap-1 px-3 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/30 text-xs font-headline">
+            <span class="material-symbols-outlined text-[16px]">delete</span>
+            <span>ลบไฟล์</span>
+          </button>
+          <button id="ghEditorSaveBtn" type="button" class="h-9 inline-flex items-center gap-1.5 px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-headline text-xs font-semibold">
+            <span class="material-symbols-outlined text-[16px]">save</span>
+            <span>Commit บันทึก</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Create New GitHub Repo Modal -->
+  <dialog id="ghNewRepoModal" class="w-[calc(100vw-2rem)] max-w-md rounded-2xl bg-[#0f172a]/95 backdrop-blur-xl text-slate-100 border border-white/15 p-0 shadow-2xl backdrop:bg-black/75 backdrop:backdrop-blur-xs">
+    <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+      <h3 class="font-headline text-base font-semibold">สร้าง GitHub Repository ใหม่</h3>
+      <button id="ghNewRepoCloseBtn" type="button" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800">
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
+    </div>
+    <div class="p-5 flex flex-col gap-3.5">
+      <label class="flex flex-col gap-1">
+        <span class="font-headline text-xs text-zinc-300">ชื่อ Repository</span>
+        <input id="ghNewRepoName" type="text" placeholder="my-awesome-app" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-700 font-mono text-sm text-zinc-100 focus:border-emerald-500" />
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="font-headline text-xs text-zinc-300">คำอธิบาย (ไม่บังคับ)</span>
+        <input id="ghNewRepoDesc" type="text" placeholder="เว็บแอปของฉัน..." class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-700 text-sm text-zinc-100 focus:border-emerald-500" />
+      </label>
+      <label class="inline-flex items-center gap-2 text-sm text-zinc-300 cursor-pointer">
+        <input id="ghNewRepoPrivate" type="checkbox" class="rounded bg-zinc-950 border-zinc-700 text-emerald-500" />
+        <span>ตั้งเป็น Private (ส่วนตัว)</span>
+      </label>
+      <label class="inline-flex items-center gap-2 text-sm text-zinc-300 cursor-pointer">
+        <input id="ghNewRepoReadme" type="checkbox" checked class="rounded bg-zinc-950 border-zinc-700 text-emerald-500" />
+        <span>สร้างไฟล์ README.md เริ่มต้น</span>
+      </label>
+    </div>
+    <div class="px-5 py-3.5 border-t border-zinc-800 bg-zinc-950/50 flex justify-end gap-2">
+      <button id="ghNewRepoCancelBtn" type="button" class="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-headline">ยกเลิก</button>
+      <button id="ghNewRepoCreateBtn" type="button" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-headline font-semibold">สร้างเลย</button>
+    </div>
+  </dialog>
+
+  <!-- Commits History Modal -->
+  <dialog id="ghCommitsModal" class="w-[calc(100vw-2rem)] max-w-xl max-h-[80vh] rounded-2xl bg-[#0f172a]/95 backdrop-blur-xl text-slate-100 border border-white/15 p-0 shadow-2xl backdrop:bg-black/75 overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-zinc-800 flex items-center justify-between">
+      <h3 class="font-headline text-sm font-semibold">ประวัติ Commit ล่าสุด</h3>
+      <button id="ghCommitsCloseBtn" type="button" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800">
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
+    </div>
+    <div id="ghCommitsList" class="p-4 max-h-[65vh] overflow-auto divide-y divide-zinc-800"></div>
+  </dialog>
+
+  <!-- Sleek Confirm Modal -->
+  <dialog id="confirmModal" class="w-[calc(100vw-2rem)] max-w-sm rounded-2xl bg-[#0f172a]/95 backdrop-blur-xl text-slate-100 border border-white/15 p-0 shadow-2xl backdrop:bg-black/75 backdrop:backdrop-blur-xs">
+    <div class="p-5 flex flex-col gap-4">
+      <div class="flex items-start gap-3">
+        <div id="confirmIconWrap" class="w-10 h-10 rounded-full shrink-0 flex items-center justify-center bg-red-500/15 text-red-400">
+          <span id="confirmIcon" class="material-symbols-outlined text-[22px]">delete_forever</span>
+        </div>
+        <div class="min-w-0">
+          <h3 id="confirmTitle" class="font-headline text-sm font-semibold text-white"></h3>
+          <p id="confirmMsg" class="mt-1 text-xs text-zinc-400 leading-relaxed break-words"></p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" type="button" class="h-9 px-3.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-headline">ยกเลิก</button>
+        <button id="confirmOkBtn" type="button" class="h-9 px-4 rounded-lg bg-red-500 hover:bg-red-400 text-white text-xs font-headline font-semibold">ยืนยัน</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 max-w-sm pl-3 pr-3 py-2.5 rounded-full bg-[#0f172a]/95 backdrop-blur-xl border border-white/15 shadow-2xl flex items-center gap-2.5">
+    <span id="toastIconWrap" class="w-7 h-7 rounded-full shrink-0 flex items-center justify-center bg-emerald-500/15 text-emerald-400">
+      <span id="toastIcon" class="material-symbols-outlined text-[18px]">check_circle</span>
+    </span>
+    <span id="toastText" class="text-xs text-zinc-100 leading-snug"></span>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'cloud_git_manager_cfg_v1';
+      const defaultProxy = location.origin.startsWith('http://localhost') || location.origin.startsWith('http://127.0.0.1')
+        ? location.origin
+        : 'http://localhost:8787';
+
+      let cfg = { proxyUrl: defaultProxy, ghToken: '', ghUsername: 'S-Gyver' };
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && typeof saved === 'object') cfg = Object.assign(cfg, saved);
+      } catch {}
+
+      function saveCfg() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+      }
+
+      // Utilities
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) => String(s || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      function fmtBytes(b) {
+        if (!b || b <= 0) return '0 B';
+        const u = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.min(u.length - 1, Math.floor(Math.log(b) / Math.log(1024)));
+        return (b / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1) + ' ' + u[i];
+      }
+      function fmtDate(iso) {
+        if (!iso) return '-';
+        try { return new Date(iso).toLocaleDateString('th-TH', { day: '2-digit', month: 'short', year: '2-digit' }); }
+        catch { return iso; }
+      }
+
+      let toastTimer = null;
+      function showToast(msg, tone) {
+        const text = String(msg || '');
+        const t = tone || (/ไม่สำเร็จ|ผิดพลาด|error/i.test(text) ? 'error' : /ลบ/.test(text) ? 'warning' : /กำลัง/.test(text) ? 'info' : 'success');
+        const map = {
+          success: ['check_circle', 'bg-emerald-500/15 text-emerald-400'],
+          error: ['error', 'bg-red-500/15 text-red-400'],
+          warning: ['delete', 'bg-amber-500/15 text-amber-400'],
+          info: ['sync', 'bg-sky-500/15 text-sky-400'],
+        };
+        $('toastIcon').textContent = map[t][0];
+        $('toastIconWrap').className = 'w-7 h-7 rounded-full shrink-0 flex items-center justify-center ' + map[t][1];
+        $('toastText').textContent = text;
+        const el = $('toast');
+        el.classList.remove('hidden', 'show');
+        void el.offsetWidth;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+      }
+
+      function confirmDialog({ title, message, confirmText = 'ยืนยัน', danger = true }) {
+        const modal = $('confirmModal');
+        $('confirmTitle').textContent = title;
+        $('confirmMsg').textContent = message;
+        $('confirmOkBtn').textContent = confirmText;
+        $('confirmIconWrap').className = 'w-10 h-10 rounded-full shrink-0 flex items-center justify-center ' + (danger ? 'bg-red-500/15 text-red-400' : 'bg-sky-500/15 text-sky-400');
+        $('confirmOkBtn').className = 'h-9 px-4 rounded-lg text-xs font-headline font-semibold ' + (danger ? 'bg-red-500 hover:bg-red-400 text-white' : 'bg-sky-500 hover:bg-sky-400 text-zinc-950');
+        return new Promise((resolve) => {
+          let done = false;
+          const close = (val) => {
+            if (done) return;
+            done = true;
+            $('confirmOkBtn').onclick = null;
+            $('confirmCancelBtn').onclick = null;
+            if (modal.open) modal.close();
+            resolve(val);
+          };
+          $('confirmOkBtn').onclick = () => close(true);
+          $('confirmCancelBtn').onclick = () => close(false);
+          modal.oncancel = (e) => { e.preventDefault(); close(false); };
+          modal.showModal();
+        });
+      }
+
+      // ================================================================
+      // TAB SWITCHING & SETTINGS
+      // ================================================================
+      let activeTab = 'cloudinary';
+      function switchTab(tab) {
+        activeTab = tab;
+        const isCld = tab === 'cloudinary';
+        const isGh = tab === 'github';
+        const isSet = tab === 'settings';
+
+        $('cloudinaryView').classList.toggle('hidden', !isCld);
+        $('cloudinaryView').classList.toggle('flex', isCld);
+        $('githubView').classList.toggle('hidden', !isGh);
+        $('githubView').classList.toggle('flex', isGh);
+        $('settingsView').classList.toggle('hidden', !isSet);
+        $('settingsView').classList.toggle('flex', isSet);
+
+        const baseNav = 'nav-tab flex-1 lg:flex-none flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-left transition-all ';
+        $('navCloudinaryBtn').className = baseNav + (isCld ? 'bg-sky-500/20 text-sky-200 border border-sky-400/35 shadow-[0_0_18px_rgba(56,189,248,0.12)]' : 'text-slate-300 hover:text-white hover:bg-white/[0.06] border border-transparent');
+        $('navGithubBtn').className = baseNav + (isGh ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/35 shadow-[0_0_18px_rgba(16,185,129,0.12)]' : 'text-slate-300 hover:text-white hover:bg-white/[0.06] border border-transparent');
+        if ($('openSettingsBtn')) {
+          $('openSettingsBtn').className = 'w-full flex items-center justify-between gap-2 px-3.5 py-2 rounded-full font-headline text-xs font-bold transition-all ' + (isSet ? 'bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/40 shadow-[0_0_18px_rgba(217,70,239,0.15)]' : 'border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] text-slate-200');
+        }
+
+        if (isCld && !cldInitialized) initCloudinary();
+        if (isGh && !ghInitialized) initGithub();
+        if (isSet) renderSettingsView();
+      }
+      $('navCloudinaryBtn').onclick = () => switchTab('cloudinary');
+      $('navGithubBtn').onclick = () => switchTab('github');
+
+      function openSettings() {
+        switchTab('settings');
+      }
+      $('openSettingsBtn').onclick = openSettings;
+      $('openSettingsMobileBtn').onclick = openSettings;
+      $('cldOpenSettingsBtn').onclick = openSettings;
+      $('ghOpenSettingsBtn').onclick = openSettings;
+      $('settingsCloseBtn').onclick = () => $('settingsModal').close();
+      $('settingsCancelBtn').onclick = () => $('settingsModal').close();
+      $('settingsSaveBtn').onclick = () => {
+        cfg.proxyUrl = ($('cfgCldProxy').value.trim() || defaultProxy).replace(/\/+$/, '');
+        cfg.ghToken = $('cfgGhToken').value.trim();
+        saveCfg();
+        $('settingsModal').close();
+        showToast('บันทึกการตั้งค่าแล้ว');
+        cldInitialized = false;
+        ghInitialized = false;
+        initCloudinary();
+        initGithub();
+      };
+
+      // ================================================================
+      // WORKSPACE 1: CLOUDINARY MANAGER
+      // ================================================================
+      let cldInitialized = false;
+      let cldCurrentFolder = '';
+      let cldResources = [];
+      let cldSelectedIds = new Map(); // public_id -> resource_type
+      let cldActiveAsset = null;
+
+      function cldApi(path, opts) {
+        const base = (cfg.proxyUrl || defaultProxy).replace(/\/+$/, '');
+        return fetch(base + path, opts);
+      }
+
+      async function initCloudinary() {
+        cldInitialized = true;
+        try {
+          const res = await cldApi('/api/cloudinary/health');
+          const data = await res.json();
+          if (!res.ok || !data.configured) {
+            $('cldStatusDot').className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+            $('cldSetupNotice').classList.remove('hidden');
+            $('cldSetupErrorText').textContent = data.configured === false
+              ? 'Proxy ทำงานแล้ว แต่ยังไม่ได้ใส่ CLOUDINARY_API_KEY / SECRET ในไฟล์ .env'
+              : 'เชื่อมต่อ Proxy ไม่สำเร็จ';
+            $('cldFoldersGrid').innerHTML = '';
+            $('cldFilesGrid').innerHTML = '';
+            return;
+          }
+          $('cldStatusDot').className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+          $('cldSetupNotice').classList.add('hidden');
+          loadCloudinaryUsage();
+          loadCloudinaryDirectory(cldCurrentFolder);
+        } catch {
+          $('cldStatusDot').className = 'w-2 h-2 rounded-full bg-red-400 shrink-0';
+          $('cldSetupNotice').classList.remove('hidden');
+          $('cldSetupErrorText').textContent = 'ยังไม่ได้เปิดเซิร์ฟเวอร์ Proxy ที่ ' + (cfg.proxyUrl || defaultProxy);
+          $('cldFoldersGrid').innerHTML = '';
+          $('cldFilesGrid').innerHTML = '';
+        }
+      }
+
+      async function loadCloudinaryUsage() {
+        try {
+          const res = await cldApi('/api/cloudinary/usage');
+          if (!res.ok) return;
+          const u = await res.json();
+          const pct = u.credits?.used_percent ?? 0;
+          $('cldUsagePct').textContent = pct.toFixed(1) + '%';
+          $('cldUsageBar').style.width = Math.min(100, pct) + '%';
+          const storage = fmtBytes(u.storage?.usage || 0);
+          const bw = fmtBytes(u.bandwidth?.usage || 0);
+          $('cldUsageDetail').textContent = `Storage: ${storage}\nBandwidth: ${bw}`;
+        } catch {}
+      }
+
+      function renderCldBreadcrumbs() {
+        const wrap = $('cldBreadcrumbs');
+        wrap.innerHTML = '';
+        const homeBtn = document.createElement('button');
+        homeBtn.type = 'button';
+        homeBtn.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-md hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-headline';
+        homeBtn.innerHTML = '<span class="material-symbols-outlined text-[15px]">home</span><span>Home</span>';
+        homeBtn.onclick = () => loadCloudinaryDirectory('');
+        wrap.appendChild(homeBtn);
+
+        if (!cldCurrentFolder) return;
+        const parts = cldCurrentFolder.split('/').filter(Boolean);
+        let acc = '';
+        parts.forEach((p, idx) => {
+          acc = acc ? acc + '/' + p : p;
+          const sep = document.createElement('span');
+          sep.className = 'text-zinc-600';
+          sep.textContent = '/';
+          wrap.appendChild(sep);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const target = acc;
+          btn.textContent = p;
+          btn.className = idx === parts.length - 1
+            ? 'px-2 py-1 rounded-md text-white font-headline text-xs font-medium'
+            : 'px-2 py-1 rounded-md hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-headline';
+          if (idx < parts.length - 1) btn.onclick = () => loadCloudinaryDirectory(target);
+          wrap.appendChild(btn);
+        });
+      }
+
+      function updateCldBatchBtn() {
+        const n = cldSelectedIds.size;
+        $('cldBatchDeleteBtn').classList.toggle('hidden', n === 0);
+        $('cldBatchDeleteLabel').textContent = `ลบที่เลือก (${n})`;
+      }
+
+      async function loadCloudinaryDirectory(folderPath) {
+        cldCurrentFolder = String(folderPath || '').replace(/^\/+|\/+$/g, '');
+        cldSelectedIds.clear();
+        updateCldBatchBtn();
+        renderCldBreadcrumbs();
+
+        $('cldSetupNotice').classList.add('hidden');
+        $('cldEmpty').classList.add('hidden');
+        $('cldLoading').classList.remove('hidden');
+        $('cldFoldersGrid').innerHTML = '';
+        $('cldFilesGrid').innerHTML = '';
+
+        const q = $('cldSearchInput').value.trim();
+        const type = $('cldTypeFilter').value;
+
+        try {
+          const [foldersRes, filesRes] = await Promise.all([
+            q ? Promise.resolve({ ok: true, json: async () => ({ folders: [] }) }) : cldApi('/api/cloudinary/folders?path=' + encodeURIComponent(cldCurrentFolder)),
+            cldApi(`/api/cloudinary/resources?folder=${encodeURIComponent(cldCurrentFolder)}&type=${encodeURIComponent(type)}&q=${encodeURIComponent(q)}`),
+          ]);
+
+          const foldersJson = foldersRes.ok ? await foldersRes.json() : { folders: [] };
+          const filesJson = filesRes.ok ? await filesRes.json() : { resources: [] };
+          const folders = Array.isArray(foldersJson.folders) ? foldersJson.folders : [];
+          cldResources = Array.isArray(filesJson.resources) ? filesJson.resources : [];
+
+          $('cldLoading').classList.add('hidden');
+          $('cldItemCount').textContent = `${folders.length + cldResources.length} รายการ`;
+
+          if (folders.length === 0 && cldResources.length === 0) {
+            $('cldEmpty').classList.remove('hidden');
+            return;
+          }
+
+          // Render Folders (single-click select, double-click open)
+          const fGrid = $('cldFoldersGrid');
+          folders.forEach((f) => {
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'cld-folder-card ws-card group flex items-center gap-3 p-3.5 rounded-2xl hover:border-amber-300/50 text-left transition-all hover:-translate-y-0.5 select-none';
+            card.innerHTML = `
+              <span class="material-symbols-outlined text-[28px] text-amber-400 shrink-0">folder</span>
+              <span class="font-headline text-xs font-medium text-zinc-100 truncate">${esc(f.name)}</span>
+            `;
+            const targetPath = f.path || (cldCurrentFolder ? cldCurrentFolder + '/' + f.name : f.name);
+            card.onclick = () => {
+              fGrid.querySelectorAll('.cld-folder-card').forEach((el) => {
+                el.classList.remove('border-amber-300/80', 'ring-2', 'ring-amber-400/30', 'bg-white/[0.10]');
+              });
+              $('cldFilesGrid').querySelectorAll('.cld-file-card').forEach((el) => {
+                el.classList.remove('border-sky-400/80', 'ring-2', 'ring-sky-400/30');
+              });
+              card.classList.add('border-amber-300/80', 'ring-2', 'ring-amber-400/30', 'bg-white/[0.10]');
+            };
+            card.ondblclick = () => loadCloudinaryDirectory(targetPath);
+            fGrid.appendChild(card);
+          });
+
+          // Render Files (single-click select, double-click preview)
+          const rGrid = $('cldFilesGrid');
+          cldResources.forEach((r) => {
+            const name = r.filename ? (r.format ? `${r.filename}.${r.format}` : r.filename) : r.public_id.split('/').pop();
+            const isImg = r.resource_type === 'image';
+            const isVid = r.resource_type === 'video';
+            const thumbUrl = isImg
+              ? r.secure_url.replace('/upload/', '/upload/c_fill,w_320,h_240,q_auto,f_auto/')
+              : '';
+
+            const card = document.createElement('div');
+            card.className = 'cld-file-card ws-card group relative rounded-2xl hover:border-sky-400/55 overflow-hidden flex flex-col transition-all hover:-translate-y-0.5 cursor-pointer select-none';
+            card.innerHTML = `
+              <label class="absolute top-2 left-2 z-10 cursor-pointer" onclick="event.stopPropagation()" ondblclick="event.stopPropagation()">
+                <input type="checkbox" class="cld-cb rounded bg-zinc-950/80 border-zinc-600 text-sky-500 focus:ring-0" />
+              </label>
+              <div class="aspect-[4/3] bg-zinc-950 flex items-center justify-center overflow-hidden">
+                ${isImg
+                  ? `<img src="${esc(thumbUrl)}" alt="${esc(name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />`
+                  : `<div class="flex flex-col items-center gap-1 text-zinc-400">
+                      <span class="material-symbols-outlined text-[36px] ${isVid ? 'text-purple-400' : 'text-sky-400'}">${isVid ? 'movie' : 'description'}</span>
+                      <span class="font-mono text-[10px] uppercase px-1.5 py-0.5 rounded bg-zinc-800">${esc(r.format || r.resource_type)}</span>
+                    </div>`
+                }
+              </div>
+              <div class="p-2.5 flex flex-col gap-0.5">
+                <p class="font-mono text-xs text-zinc-100 truncate" title="${esc(name)}">${esc(name)}</p>
+                <div class="flex items-center justify-between text-[11px] text-zinc-500 font-mono">
+                  <span>${fmtBytes(r.bytes)}</span>
+                  <span>${fmtDate(r.created_at)}</span>
+                </div>
+              </div>
+            `;
+            card.querySelector('.cld-cb').onchange = (e) => {
+              if (e.target.checked) cldSelectedIds.set(r.public_id, r.resource_type);
+              else cldSelectedIds.delete(r.public_id);
+              updateCldBatchBtn();
+            };
+            card.onclick = () => {
+              fGrid.querySelectorAll('.cld-folder-card').forEach((el) => {
+                el.classList.remove('border-amber-300/80', 'ring-2', 'ring-amber-400/30', 'bg-white/[0.10]');
+              });
+              rGrid.querySelectorAll('.cld-file-card').forEach((el) => {
+                el.classList.remove('border-sky-400/80', 'ring-2', 'ring-sky-400/30');
+              });
+              card.classList.add('border-sky-400/80', 'ring-2', 'ring-sky-400/30');
+            };
+            card.ondblclick = () => openCldPreview(r, name);
+            rGrid.appendChild(card);
+          });
+        } catch (err) {
+          $('cldLoading').classList.add('hidden');
+          showToast('โหลดข้อมูล Cloudinary ไม่สำเร็จ: ' + err.message, 'error');
+        }
+      }
+
+      function openCldPreview(asset, displayName) {
+        cldActiveAsset = asset;
+        $('cldPrevTitle').textContent = displayName || asset.public_id;
+        $('cldPrevOpenBtn').href = asset.secure_url;
+        $('cldPrevMeta').innerHTML = `
+          <span>Public ID: <strong class="text-zinc-200">${esc(asset.public_id)}</strong></span>
+          <span>ขนาด: <strong class="text-zinc-200">${fmtBytes(asset.bytes)}</strong></span>
+          ${asset.width ? `<span>มิติ: <strong class="text-zinc-200">${asset.width}×${asset.height}</strong></span>` : ''}
+          <span>ประเภท: <strong class="text-zinc-200">${esc(asset.resource_type)}/${esc(asset.format || 'raw')}</strong></span>
+        `;
+        const stage = $('cldPrevStage');
+        if (asset.resource_type === 'image') {
+          stage.innerHTML = `<img src="${esc(asset.secure_url)}" alt="" class="max-w-full max-h-[54vh] object-contain rounded-lg" />`;
+        } else if (asset.resource_type === 'video') {
+          stage.innerHTML = `<video src="${esc(asset.secure_url)}" controls class="max-w-full max-h-[54vh] rounded-lg"></video>`;
+        } else {
+          stage.innerHTML = `<div class="text-center p-8 flex flex-col items-center gap-3">
+            <span class="material-symbols-outlined text-[48px] text-sky-400">description</span>
+            <p class="font-mono text-sm text-zinc-200">${esc(displayName)}</p>
+            <a href="${esc(asset.secure_url)}" target="_blank" rel="noopener" class="px-4 py-2 rounded-lg bg-sky-500 text-zinc-950 font-headline text-xs font-semibold">เปิดหรือดาวน์โหลดไฟล์</a>
+          </div>`;
+        }
+        $('cldPreviewModal').showModal();
+      }
+
+      $('cldPrevCloseBtn').onclick = () => $('cldPreviewModal').close();
+      $('cldPrevCopyBtn').onclick = () => {
+        if (!cldActiveAsset) return;
+        navigator.clipboard?.writeText(cldActiveAsset.secure_url);
+        showToast('คัดลอก URL เรียบร้อยแล้ว');
+      };
+      $('cldPrevRenameBtn').onclick = async () => {
+        if (!cldActiveAsset) return;
+        const nextId = prompt('ระบุ Public ID ใหม่ (ใส่ชื่อโฟลเดอร์นำหน้าเพื่อย้ายได้):', cldActiveAsset.public_id);
+        if (!nextId || nextId.trim() === cldActiveAsset.public_id) return;
+        try {
+          showToast('กำลังเปลี่ยนชื่อ/ย้าย...', 'info');
+          const res = await cldApi('/api/cloudinary/rename', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              from_public_id: cldActiveAsset.public_id,
+              to_public_id: nextId.trim(),
+              resource_type: cldActiveAsset.resource_type,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error?.message || data.error || 'Rename failed');
+          $('cldPreviewModal').close();
+          showToast('เปลี่ยนชื่อ/ย้ายไฟล์เรียบร้อยแล้ว');
+          loadCloudinaryDirectory(cldCurrentFolder);
+        } catch (err) {
+          showToast('เปลี่ยนชื่อไม่สำเร็จ: ' + err.message, 'error');
+        }
+      };
+      $('cldPrevDeleteBtn').onclick = async () => {
+        if (!cldActiveAsset) return;
+        const ok = await confirmDialog({
+          title: 'ลบไฟล์ถาวรจาก Cloudinary',
+          message: `ต้องการลบ "${cldActiveAsset.public_id}" ออกจาก Cloudinary ถาวรใช่หรือไม่? (ไม่สามารถกู้คืนได้)`,
+          confirmText: 'ลบถาวร',
+        });
+        if (!ok) return;
+        try {
+          const res = await cldApi('/api/cloudinary/resources', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              public_ids: [cldActiveAsset.public_id],
+              resource_type: cldActiveAsset.resource_type,
+            }),
+          });
+          if (!res.ok) throw new Error('ลบไม่สำเร็จ');
+          $('cldPreviewModal').close();
+          showToast('ลบไฟล์ออกจาก Cloudinary ถาวรแล้ว', 'warning');
+          loadCloudinaryDirectory(cldCurrentFolder);
+          loadCloudinaryUsage();
+        } catch (err) {
+          showToast('ลบไม่สำเร็จ: ' + err.message, 'error');
+        }
+      };
+
+      $('cldBatchDeleteBtn').onclick = async () => {
+        const count = cldSelectedIds.size;
+        if (!count) return;
+        const ok = await confirmDialog({
+          title: `ลบถาวร ${count} ไฟล์`,
+          message: `ต้องการลบทั้ง ${count} ไฟล์ออกจาก Cloudinary ถาวรใช่หรือไม่?`,
+          confirmText: 'ลบทั้งหมด',
+        });
+        if (!ok) return;
+        const grouped = {};
+        cldSelectedIds.forEach((type, id) => {
+          grouped[type] = grouped[type] || [];
+          grouped[type].push(id);
+        });
+        try {
+          showToast(`กำลังลบ ${count} ไฟล์...`, 'info');
+          for (const [type, ids] of Object.entries(grouped)) {
+            await cldApi('/api/cloudinary/resources', {
+              method: 'DELETE',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ public_ids: ids, resource_type: type }),
+            });
+          }
+          showToast(`ลบถาวร ${count} ไฟล์เรียบร้อยแล้ว`, 'warning');
+          loadCloudinaryDirectory(cldCurrentFolder);
+          loadCloudinaryUsage();
+        } catch (err) {
+          showToast('ลบไม่สำเร็จ: ' + err.message, 'error');
+        }
+      };
+
+      async function uploadFilesToCloudinary(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+        let ok = 0;
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          showToast(`กำลังอัปโหลด (${i + 1}/${files.length}): ${f.name}`, 'info');
+          try {
+            const signRes = await cldApi('/api/cloudinary/sign-upload', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ folder: cldCurrentFolder }),
+            });
+            const sign = await signRes.json();
+            if (!signRes.ok) throw new Error(sign.error || 'Sign failed');
+            const fd = new FormData();
+            fd.append('file', f);
+            fd.append('api_key', sign.apiKey);
+            fd.append('timestamp', sign.timestamp);
+            fd.append('signature', sign.signature);
+            if (sign.folder) fd.append('folder', sign.folder);
+            const upRes = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(sign.cloudName)}/auto/upload`, {
+              method: 'POST',
+              body: fd,
+            });
+            if (!upRes.ok) {
+              const errJson = await upRes.json().catch(() => ({}));
+              throw new Error(errJson.error?.message || 'Upload error');
+            }
+            ok++;
+          } catch (err) {
+            showToast(`อัปโหลด ${f.name} ไม่สำเร็จ: ${err.message}`, 'error');
+          }
+        }
+        if (ok > 0) {
+          showToast(`อัปโหลดสำเร็จ ${ok} ไฟล์`);
+          loadCloudinaryDirectory(cldCurrentFolder);
+          loadCloudinaryUsage();
+        }
+      }
+
+      $('cldUploadBtn').onclick = () => $('cldFileInput').click();
+      $('cldFileInput').onchange = (e) => {
+        uploadFilesToCloudinary(e.target.files);
+        e.target.value = '';
+      };
+      $('cldNewFolderBtn').onclick = async () => {
+        const name = prompt('ชื่อโฟลเดอร์ใหม่:');
+        if (!name || !name.trim()) return;
+        const fullPath = cldCurrentFolder ? cldCurrentFolder + '/' + name.trim() : name.trim();
+        try {
+          const res = await cldApi('/api/cloudinary/folders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: fullPath }),
+          });
+          if (!res.ok) throw new Error('สร้างโฟลเดอร์ไม่สำเร็จ');
+          showToast(`สร้างโฟลเดอร์ "${name.trim()}" แล้ว`);
+          loadCloudinaryDirectory(cldCurrentFolder);
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      };
+      $('cldRefreshBtn').onclick = () => loadCloudinaryDirectory(cldCurrentFolder);
+      $('cldRetryBtn').onclick = () => initCloudinary();
+      $('cldTypeFilter').onchange = () => loadCloudinaryDirectory(cldCurrentFolder);
+      let cldSearchTimer = null;
+      $('cldSearchInput').oninput = () => {
+        clearTimeout(cldSearchTimer);
+        cldSearchTimer = setTimeout(() => loadCloudinaryDirectory(cldCurrentFolder), 350);
+      };
+
+      // Drag & Drop upload on Cloudinary area
+      $('cldDropArea').addEventListener('dragover', (e) => { e.preventDefault(); });
+      $('cldDropArea').addEventListener('drop', (e) => {
+        e.preventDefault();
+        if (e.dataTransfer?.files?.length) uploadFilesToCloudinary(e.dataTransfer.files);
+      });
+
+      // ================================================================
+      // WORKSPACE 2: GITHUB REPO MANAGER
+      // ================================================================
+      let ghInitialized = false;
+      let ghUser = null;
+      let ghRepos = [];
+      let ghActiveRepo = null;
+      let ghCurrentPath = '';
+      let ghEditingFile = null; // { path, sha, isNew }
+
+      function ghFetch(url, opts = {}) {
+        const headers = Object.assign({
+          Accept: 'application/vnd.github+json',
+        }, opts.headers || {});
+        if (cfg.ghToken) headers.Authorization = 'Bearer ' + cfg.ghToken;
+        return fetch('https://api.github.com' + url, Object.assign({}, opts, { headers }));
+      }
+
+      async function initGithub() {
+        ghInitialized = true;
+        $('ghSetupNotice').classList.add('hidden');
+        $('ghLoading').classList.remove('hidden');
+        if (!cfg.ghToken) {
+          $('ghStatusDot').className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+          $('ghUserMini').classList.remove('hidden');
+          $('ghUserMini').classList.add('flex');
+          $('ghUserAvatar').src = 'https://github.com/' + encodeURIComponent(cfg.ghUsername || 'S-Gyver') + '.png?size=64';
+          $('ghUserLogin').textContent = '@' + (cfg.ghUsername || 'S-Gyver') + ' (ดูอย่างเดียว)';
+          await loadGithubRepos();
+          return;
+        }
+        try {
+          const uRes = await ghFetch('/user');
+          if (!uRes.ok) throw new Error('GitHub Token ไม่ถูกต้องหรือหมดอายุ');
+          ghUser = await uRes.json();
+          $('ghStatusDot').className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+          $('ghUserMini').classList.remove('hidden');
+          $('ghUserMini').classList.add('flex');
+          $('ghUserAvatar').src = ghUser.avatar_url;
+          $('ghUserLogin').textContent = '@' + ghUser.login;
+          await loadGithubRepos();
+        } catch (err) {
+          $('ghLoading').classList.add('hidden');
+          $('ghStatusDot').className = 'w-2 h-2 rounded-full bg-red-400 shrink-0';
+          $('ghSetupNotice').classList.remove('hidden');
+          showToast(err.message, 'error');
+        }
+      }
+
+      async function loadGithubRepos() {
+        ghActiveRepo = null;
+        $('ghListHeader').classList.remove('hidden');
+        $('ghRepoHeader').classList.add('hidden');
+        $('ghRepoHeader').classList.remove('flex');
+        $('ghExplorerWrap').classList.add('hidden');
+        $('ghReposGrid').classList.remove('hidden');
+        $('ghLoading').classList.remove('hidden');
+        try {
+          const endpoint = cfg.ghToken
+            ? '/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator'
+            : '/users/' + encodeURIComponent(cfg.ghUsername || 'S-Gyver') + '/repos?per_page=100&sort=updated';
+          const res = await ghFetch(endpoint);
+          if (!res.ok) throw new Error('โหลดรายการ Repo ไม่สำเร็จ');
+          ghRepos = await res.json();
+          $('ghLoading').classList.add('hidden');
+          renderGithubRepos();
+        } catch (err) {
+          $('ghLoading').classList.add('hidden');
+          showToast(err.message, 'error');
+        }
+      }
+
+      function renderGithubRepos() {
+        const q = $('ghRepoSearch').value.trim().toLowerCase();
+        const vis = $('ghVisibilityFilter').value;
+        const list = ghRepos.filter((r) => {
+          if (vis === 'public' && r.private) return false;
+          if (vis === 'private' && !r.private) return false;
+          if (q && !r.name.toLowerCase().includes(q) && !(r.description || '').toLowerCase().includes(q)) return false;
+          return true;
+        });
+        const grid = $('ghReposGrid');
+        grid.innerHTML = '';
+        list.forEach((r) => {
+          const pagesUrl = r.has_pages ? `https://${r.owner.login.toLowerCase()}.github.io/${r.name}/` : '';
+          const card = document.createElement('div');
+          card.className = 'ws-card p-4 rounded-2xl hover:border-emerald-400/55 flex flex-col justify-between gap-3 transition-all hover:-translate-y-0.5 cursor-pointer';
+          card.innerHTML = `
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-mono text-sm font-semibold text-white truncate">${esc(r.name)}</h3>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono shrink-0 ${r.private ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'}">${r.private ? 'Private' : 'Public'}</span>
+              </div>
+              <p class="mt-1.5 text-xs text-zinc-400 line-clamp-2 min-h-[2rem]">${esc(r.description || 'ไม่มีคำอธิบาย')}</p>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-zinc-800/80 text-[11px] font-mono text-zinc-400">
+              <div class="flex items-center gap-3">
+                ${r.language ? `<span class="text-sky-400">${esc(r.language)}</span>` : ''}
+                <span>${fmtBytes((r.size || 0) * 1024)}</span>
+                <span>${fmtDate(r.updated_at)}</span>
+              </div>
+              <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                ${pagesUrl ? `<a href="${esc(pagesUrl)}" target="_blank" rel="noopener" title="เปิด GitHub Pages" class="w-7 h-7 inline-flex items-center justify-center rounded-md hover:bg-white/10 text-emerald-400"><span class="material-symbols-outlined text-[16px]">language</span></a>` : ''}
+                <button type="button" class="gh-rename-repo-btn w-7 h-7 inline-flex items-center justify-center rounded-md hover:bg-white/10 text-slate-400 hover:text-sky-300" title="เปลี่ยนชื่อ Repo"><span class="material-symbols-outlined text-[16px]">edit</span></button>
+                <button type="button" class="gh-del-repo-btn w-7 h-7 inline-flex items-center justify-center rounded-md hover:bg-red-500/20 text-slate-500 hover:text-red-400" title="ลบ Repo"><span class="material-symbols-outlined text-[16px]">delete</span></button>
+              </div>
+            </div>
+          `;
+          card.onclick = () => openGithubRepo(r);
+          card.querySelector('.gh-rename-repo-btn').onclick = async () => {
+            if (!cfg.ghToken) return showToast('กรุณาใส่ GitHub Token ในหน้าตั้งค่าก่อนเปลี่ยนชื่อ Repo', 'error');
+            const newName = prompt(`เปลี่ยนชื่อ Repository "${r.name}" เป็น:`, r.name);
+            if (!newName || !newName.trim() || newName.trim() === r.name) return;
+            try {
+              showToast('กำลังเปลี่ยนชื่อ Repo...', 'info');
+              const res = await ghFetch(`/repos/${r.full_name}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: newName.trim() }),
+              });
+              const data = await res.json();
+              if (!res.ok) throw new Error(data.message || 'เปลี่ยนชื่อ Repo ไม่สำเร็จ');
+              showToast(`เปลี่ยนชื่อเป็น "${data.name}" เรียบร้อยแล้ว`);
+              loadGithubRepos();
+            } catch (err) {
+              showToast(err.message, 'error');
+            }
+          };
+          card.querySelector('.gh-del-repo-btn').onclick = async () => {
+            const ok = await confirmDialog({
+              title: `ลบ Repository "${r.name}"`,
+              message: `การลบ "${r.full_name}" จะลบโค้ดและประวัติทั้งหมดถาวร ไม่สามารถกู้คืนได้! ยืนยันใช่หรือไม่?`,
+              confirmText: 'ลบ Repo ถาวร',
+            });
+            if (!ok) return;
+            try {
+              const res = await ghFetch(`/repos/${r.full_name}`, { method: 'DELETE' });
+              if (!res.ok) throw new Error('ลบไม่สำเร็จ (ต้องมีสิทธิ์ delete_repo ใน Token)');
+              showToast(`ลบ Repo "${r.name}" เรียบร้อยแล้ว`, 'warning');
+              loadGithubRepos();
+            } catch (err) {
+              showToast(err.message, 'error');
+            }
+          };
+          grid.appendChild(card);
+        });
+      }
+
+      async function openGithubRepo(repo, subPath = '') {
+        ghActiveRepo = repo;
+        ghCurrentPath = String(subPath || '').replace(/^\/+|\/+$/g, '');
+        $('ghListHeader').classList.add('hidden');
+        $('ghRepoHeader').classList.remove('hidden');
+        $('ghRepoHeader').classList.add('flex');
+        $('ghReposGrid').classList.add('hidden');
+        $('ghExplorerWrap').classList.remove('hidden');
+        $('ghExplorerWrap').classList.add('flex');
+
+        $('ghActiveRepoTitle').textContent = repo.full_name;
+        $('ghActiveRepoBranch').textContent = repo.default_branch || 'main';
+        $('ghOpenExternalLink').href = repo.html_url;
+
+        renderGhBreadcrumbs();
+        $('ghFilesList').innerHTML = '<div class="p-8 text-center text-xs text-zinc-400">กำลังโหลดไฟล์...</div>';
+
+        try {
+          const encPath = ghCurrentPath ? '/' + ghCurrentPath.split('/').map(encodeURIComponent).join('/') : '';
+          const res = await ghFetch(`/repos/${repo.full_name}/contents${encPath}`);
+          if (res.status === 404) {
+            $('ghFilesList').innerHTML = '<div class="p-8 text-center text-xs text-zinc-400">Repo นี้ยังว่างอยู่ กด "สร้างไฟล์" หรือ "อัปโหลดขึ้น Repo" ได้เลย</div>';
+            return;
+          }
+          if (!res.ok) throw new Error('โหลดไฟล์ไม่สำเร็จ');
+          const items = await res.json();
+          const sorted = (Array.isArray(items) ? items : [items]).sort((a, b) => {
+            if (a.type !== b.type) return a.type === 'dir' ? -1 : 1;
+            return a.name.localeCompare(b.name);
+          });
+
+          const listEl = $('ghFilesList');
+          listEl.innerHTML = '';
+          sorted.forEach((item) => {
+            const isDir = item.type === 'dir';
+            const row = document.createElement('div');
+            row.className = 'px-4 py-2.5 hover:bg-zinc-800/70 flex items-center justify-between gap-3 cursor-pointer transition-colors';
+            row.innerHTML = `
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="material-symbols-outlined text-[20px] ${isDir ? 'text-amber-400' : 'text-zinc-400'}">${isDir ? 'folder' : 'description'}</span>
+                <span class="font-mono text-xs text-zinc-100 truncate">${esc(item.name)}</span>
+              </div>
+              <span class="font-mono text-[11px] text-zinc-500 shrink-0">${isDir ? 'โฟลเดอร์' : fmtBytes(item.size)}</span>
+            `;
+            row.onclick = () => {
+              if (isDir) openGithubRepo(repo, item.path);
+              else openGhFileEditor(item);
+            };
+            listEl.appendChild(row);
+          });
+        } catch (err) {
+          $('ghFilesList').innerHTML = `<div class="p-8 text-center text-xs text-red-400">${esc(err.message)}</div>`;
+        }
+      }
+
+      function renderGhBreadcrumbs() {
+        const wrap = $('ghBreadcrumbs');
+        wrap.innerHTML = '';
+        const root = document.createElement('button');
+        root.type = 'button';
+        root.textContent = ghActiveRepo.name;
+        root.className = 'px-2 py-0.5 rounded hover:bg-zinc-800 font-mono text-xs text-emerald-400 font-semibold';
+        root.onclick = () => openGithubRepo(ghActiveRepo, '');
+        wrap.appendChild(root);
+
+        if (!ghCurrentPath) return;
+        let acc = '';
+        ghCurrentPath.split('/').forEach((p) => {
+          acc = acc ? acc + '/' + p : p;
+          const sep = document.createElement('span');
+          sep.className = 'text-zinc-600';
+          sep.textContent = '/';
+          wrap.appendChild(sep);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const target = acc;
+          btn.textContent = p;
+          btn.className = 'px-2 py-0.5 rounded hover:bg-zinc-800 font-mono text-xs text-zinc-200';
+          btn.onclick = () => openGithubRepo(ghActiveRepo, target);
+          wrap.appendChild(btn);
+        });
+      }
+
+      function utf8ToBase64(str) {
+        const bytes = new TextEncoder().encode(str);
+        let bin = '';
+        bytes.forEach((b) => { bin += String.fromCharCode(b); });
+        return btoa(bin);
+      }
+
+      function base64ToUtf8(b64) {
+        const bin = atob(String(b64 || '').replace(/\s/g, ''));
+        const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+        return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+      }
+
+      async function openGhFileEditor(item) {
+        showToast(`กำลังเปิด ${item.name}...`, 'info');
+        try {
+          const encPath = item.path.split('/').map(encodeURIComponent).join('/');
+          const res = await ghFetch(`/repos/${ghActiveRepo.full_name}/contents/${encPath}`);
+          if (!res.ok) throw new Error('โหลดเนื้อหาไฟล์ไม่สำเร็จ');
+          const data = await res.json();
+          ghEditingFile = { path: data.path, sha: data.sha, isNew: false };
+          $('ghEditorPathInput').value = data.path;
+          $('ghEditorPathInput').readOnly = true;
+          $('ghEditorTextarea').value = data.content ? base64ToUtf8(data.content) : '';
+          $('ghCommitMsgInput').value = `Update ${data.name}`;
+          $('ghEditorDeleteBtn').classList.remove('hidden');
+          $('ghEditorModal').showModal();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      }
+
+      $('ghNewFileBtn').onclick = () => {
+        if (!ghActiveRepo) return;
+        ghEditingFile = { path: '', sha: null, isNew: true };
+        $('ghEditorPathInput').value = ghCurrentPath ? ghCurrentPath + '/new-file.txt' : 'new-file.txt';
+        $('ghEditorPathInput').readOnly = false;
+        $('ghEditorTextarea').value = '';
+        $('ghCommitMsgInput').value = 'Add new file';
+        $('ghEditorDeleteBtn').classList.add('hidden');
+        $('ghEditorModal').showModal();
+      };
+
+      $('ghEditorCloseBtn').onclick = () => $('ghEditorModal').close();
+      $('ghEditorSaveBtn').onclick = async () => {
+        if (!ghActiveRepo || !ghEditingFile) return;
+        const filePath = $('ghEditorPathInput').value.trim().replace(/^\/+|\/+$/g, '');
+        if (!filePath) return showToast('กรุณาระบุชื่อไฟล์', 'error');
+        const msg = $('ghCommitMsgInput').value.trim() || `Update ${filePath}`;
+        try {
+          showToast('กำลัง Commit ขึ้น GitHub...', 'info');
+          const body = {
+            message: msg,
+            content: utf8ToBase64($('ghEditorTextarea').value),
+            branch: ghActiveRepo.default_branch || 'main',
+          };
+          if (ghEditingFile.sha) body.sha = ghEditingFile.sha;
+          const encPath = filePath.split('/').map(encodeURIComponent).join('/');
+          const res = await ghFetch(`/repos/${ghActiveRepo.full_name}/contents/${encPath}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.message || 'Commit ไม่สำเร็จ');
+          $('ghEditorModal').close();
+          showToast(`Commit "${filePath}" เรียบร้อยแล้ว`);
+          openGithubRepo(ghActiveRepo, ghCurrentPath);
+        } catch (err) {
+          showToast('Commit ไม่สำเร็จ: ' + err.message, 'error');
+        }
+      };
+
+      $('ghEditorDeleteBtn').onclick = async () => {
+        if (!ghActiveRepo || !ghEditingFile || !ghEditingFile.sha) return;
+        const ok = await confirmDialog({
+          title: 'ลบไฟล์ออกจาก Repo',
+          message: `ต้องการลบ "${ghEditingFile.path}" ออกจาก ${ghActiveRepo.name} ใช่หรือไม่?`,
+          confirmText: 'ลบไฟล์',
+        });
+        if (!ok) return;
+        try {
+          const encPath = ghEditingFile.path.split('/').map(encodeURIComponent).join('/');
+          const res = await ghFetch(`/repos/${ghActiveRepo.full_name}/contents/${encPath}`, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: `Delete ${ghEditingFile.path}`,
+              sha: ghEditingFile.sha,
+              branch: ghActiveRepo.default_branch || 'main',
+            }),
+          });
+          if (!res.ok) throw new Error('ลบไฟล์ไม่สำเร็จ');
+          $('ghEditorModal').close();
+          showToast(`ลบ "${ghEditingFile.path}" แล้ว`, 'warning');
+          openGithubRepo(ghActiveRepo, ghCurrentPath);
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      };
+
+      // Upload local files directly into current GitHub Repo folder
+      $('ghUploadFileBtn').onclick = () => $('ghFileInput').click();
+      $('ghFileInput').onchange = async (e) => {
+        const files = Array.from(e.target.files || []);
+        e.target.value = '';
+        if (!files.length || !ghActiveRepo) return;
+        let ok = 0;
+        for (const f of files) {
+          showToast(`กำลังอัปโหลด ${f.name} ขึ้น GitHub...`, 'info');
+          try {
+            const buf = await f.arrayBuffer();
+            const bytes = new Uint8Array(buf);
+            let bin = '';
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            const b64 = btoa(bin);
+            const targetPath = ghCurrentPath ? `${ghCurrentPath}/${f.name}` : f.name;
+            const encPath = targetPath.split('/').map(encodeURIComponent).join('/');
+
+            // Check if file already exists to include its sha
+            let existingSha = null;
+            const chk = await ghFetch(`/repos/${ghActiveRepo.full_name}/contents/${encPath}`);
+            if (chk.ok) {
+              const ex = await chk.json();
+              if (ex && ex.sha) existingSha = ex.sha;
+            }
+            const body = {
+              message: `Upload ${f.name}`,
+              content: b64,
+              branch: ghActiveRepo.default_branch || 'main',
+            };
+            if (existingSha) body.sha = existingSha;
+            const res = await ghFetch(`/repos/${ghActiveRepo.full_name}/contents/${encPath}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body),
+            });
+            if (!res.ok) {
+              const errJ = await res.json().catch(() => ({}));
+              throw new Error(errJ.message || 'Upload failed');
+            }
+            ok++;
+          } catch (err) {
+            showToast(`อัปโหลด ${f.name} ไม่สำเร็จ: ${err.message}`, 'error');
+          }
+        }
+        if (ok > 0) {
+          showToast(`อัปโหลดขึ้น Repo สำเร็จ ${ok} ไฟล์`);
+          openGithubRepo(ghActiveRepo, ghCurrentPath);
+        }
+      };
+
+      // Commits history
+      $('ghCommitsBtn').onclick = async () => {
+        if (!ghActiveRepo) return;
+        $('ghCommitsList').innerHTML = '<p class="text-xs text-zinc-400 py-6 text-center">กำลังโหลดประวัติ Commit...</p>';
+        $('ghCommitsModal').showModal();
+        try {
+          const res = await ghFetch(`/repos/${ghActiveRepo.full_name}/commits?per_page=15`);
+          const list = await res.json();
+          $('ghCommitsList').innerHTML = (Array.isArray(list) ? list : []).map((c) => `
+            <div class="py-2.5 flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-xs text-zinc-100 font-medium break-words">${esc(c.commit?.message || '')}</p>
+                <p class="mt-0.5 font-mono text-[11px] text-zinc-500">${esc(c.commit?.author?.name || '')} · ${fmtDate(c.commit?.author?.date)}</p>
+              </div>
+              <a href="${esc(c.html_url)}" target="_blank" rel="noopener" class="font-mono text-[11px] text-emerald-400 hover:underline shrink-0">${esc((c.sha || '').slice(0, 7))}</a>
+            </div>
+          `).join('');
+        } catch {
+          $('ghCommitsList').innerHTML = '<p class="text-xs text-red-400 py-6 text-center">โหลดไม่สำเร็จ</p>';
+        }
+      };
+      $('ghCommitsCloseBtn').onclick = () => $('ghCommitsModal').close();
+
+      // Create Repo Modal
+      $('ghNewRepoBtn').onclick = () => {
+        $('ghNewRepoName').value = '';
+        $('ghNewRepoDesc').value = '';
+        $('ghNewRepoModal').showModal();
+      };
+      $('ghNewRepoCloseBtn').onclick = () => $('ghNewRepoModal').close();
+      $('ghNewRepoCancelBtn').onclick = () => $('ghNewRepoModal').close();
+      $('ghNewRepoCreateBtn').onclick = async () => {
+        const name = $('ghNewRepoName').value.trim();
+        if (!name) return showToast('กรุณาตั้งชื่อ Repo', 'error');
+        try {
+          showToast('กำลังสร้าง Repository...', 'info');
+          const res = await ghFetch('/user/repos', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name,
+              description: $('ghNewRepoDesc').value.trim(),
+              private: $('ghNewRepoPrivate').checked,
+              auto_init: $('ghNewRepoReadme').checked,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.message || 'สร้าง Repo ไม่สำเร็จ');
+          $('ghNewRepoModal').close();
+          showToast(`สร้าง Repo "${data.name}" เรียบร้อยแล้ว`);
+          loadGithubRepos();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      };
+
+      $('ghBackToReposBtn').onclick = () => loadGithubRepos();
+      $('ghRefreshReposBtn').onclick = () => loadGithubRepos();
+      $('ghRepoSearch').oninput = renderGithubRepos;
+      $('ghVisibilityFilter').onchange = renderGithubRepos;
+
+      // ================================================================
+      // WORKSPACE 3: SETTINGS & TEAM API VAULT
+      // ================================================================
+      const VAULT_LOCAL_KEY = 'cloud_git_manager_api_vault_v1';
+      let vaultItems = [];
+      let vaultRevealedIds = new Set();
+      let vaultSelectedIds = new Set();
+      let vaultRevealAll = false;
+      let vaultEditingId = null;
+
+      async function loadVault() {
+        try {
+          const res = await cldApi('/api/vault');
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data.items)) {
+              vaultItems = data.items;
+              localStorage.setItem(VAULT_LOCAL_KEY, JSON.stringify(vaultItems));
+              updateVaultBadge();
+              if (activeTab === 'settings') renderVaultList();
+              return;
+            }
+          }
+        } catch {}
+        try {
+          const cached = JSON.parse(localStorage.getItem(VAULT_LOCAL_KEY) || '[]');
+          if (Array.isArray(cached)) vaultItems = cached;
+        } catch { vaultItems = []; }
+        updateVaultBadge();
+        if (activeTab === 'settings') renderVaultList();
+      }
+
+      async function saveVault() {
+        localStorage.setItem(VAULT_LOCAL_KEY, JSON.stringify(vaultItems));
+        updateVaultBadge();
+        renderVaultList();
+        try {
+          await cldApi('/api/vault', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ items: vaultItems }),
+          });
+        } catch {}
+      }
+
+      function updateVaultBadge() {
+        if ($('vaultCountBadge')) $('vaultCountBadge').textContent = String(vaultItems.length);
+      }
+
+      function renderSettingsView() {
+        $('svProxyUrl').value = cfg.proxyUrl || defaultProxy;
+        $('svGhUser').value = cfg.ghUsername || 'S-Gyver';
+        $('svGhToken').value = cfg.ghToken || '';
+        renderVaultList();
+      }
+
+      function renderVaultList() {
+        const services = Array.from(new Set(vaultItems.map((i) => i.service || 'อื่นๆ'))).sort();
+        const selEl = $('vaultServiceFilter');
+        const curFilter = selEl.value || 'all';
+        selEl.innerHTML = '<option value="all">ทุกบริการ (' + vaultItems.length + ')</option>' +
+          services.map((s) => `<option value="${esc(s)}" ${curFilter === s ? 'selected' : ''}>${esc(s)}</option>`).join('');
+
+        const q = ($('vaultSearchInput').value || '').trim().toLowerCase();
+        const fSvc = selEl.value || 'all';
+        const filtered = vaultItems.filter((it) => {
+          if (fSvc !== 'all' && (it.service || 'อื่นๆ') !== fSvc) return false;
+          if (q && !(it.key || '').toLowerCase().includes(q) && !(it.service || '').toLowerCase().includes(q) && !(it.note || '').toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        const listEl = $('vaultList');
+        if (filtered.length === 0) {
+          listEl.innerHTML = '<div class="ws-card rounded-2xl p-8 text-center text-xs text-slate-400">ยังไม่มีรายการ API ที่ตรงกับเงื่อนไข กดปุ่ม "+ เพิ่ม API ใหม่" ด้านบนได้เลย</div>';
+          return;
+        }
+
+        listEl.innerHTML = '';
+        filtered.forEach((it) => {
+          const isShown = !it.secret || vaultRevealAll || vaultRevealedIds.has(it.id);
+          const displayVal = !it.value ? '(ยังไม่ได้กรอกค่า)' : (isShown ? it.value : '••••••••••••••••••••••••');
+          const row = document.createElement('div');
+          row.className = 'ws-card rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+          row.innerHTML = `
+            <div class="flex items-start gap-3 min-w-0 flex-1">
+              <input type="checkbox" class="vault-cb mt-1 rounded bg-[#0b1120] border-white/25 text-fuchsia-500 focus:ring-0" ${vaultSelectedIds.has(it.id) ? 'checked' : ''} title="เลือกไว้ส่งต่อให้ทีม" />
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-full bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/30 text-[10px] font-bold">${esc(it.service || 'ทั่วไป')}</span>
+                  <span class="font-mono text-xs font-semibold text-white">${esc(it.key)}</span>
+                  ${it.note ? `<span class="text-[11px] text-slate-400">· ${esc(it.note)}</span>` : ''}
+                </div>
+                <p class="mt-1.5 font-mono text-xs ${it.value ? 'text-sky-300' : 'text-slate-500 italic'} break-all">${esc(displayVal)}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+              ${it.secret ? `<button type="button" class="v-eye-btn w-8 h-8 inline-flex items-center justify-center rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-slate-300" title="แสดง/ซ่อนค่า"><span class="material-symbols-outlined text-[16px]">${isShown ? 'visibility_off' : 'visibility'}</span></button>` : ''}
+              <button type="button" class="v-copy-btn h-8 inline-flex items-center gap-1 px-2.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-400/30 text-xs font-bold" title="คัดลอกค่านี้">
+                <span class="material-symbols-outlined text-[15px]">content_copy</span>
+                <span>คัดลอก</span>
+              </button>
+              <button type="button" class="v-edit-btn w-8 h-8 inline-flex items-center justify-center rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-slate-300 hover:text-sky-300" title="แก้ไข"><span class="material-symbols-outlined text-[16px]">edit</span></button>
+              <button type="button" class="v-del-btn w-8 h-8 inline-flex items-center justify-center rounded-full bg-white/[0.06] hover:bg-red-500/20 text-slate-400 hover:text-red-400" title="ลบ"><span class="material-symbols-outlined text-[16px]">delete</span></button>
+            </div>
+          `;
+          row.querySelector('.vault-cb').onchange = (e) => {
+            if (e.target.checked) vaultSelectedIds.add(it.id);
+            else vaultSelectedIds.delete(it.id);
+          };
+          const eyeBtn = row.querySelector('.v-eye-btn');
+          if (eyeBtn) {
+            eyeBtn.onclick = () => {
+              if (vaultRevealedIds.has(it.id)) vaultRevealedIds.delete(it.id);
+              else vaultRevealedIds.add(it.id);
+              renderVaultList();
+            };
+          }
+          row.querySelector('.v-copy-btn').onclick = () => {
+            if (!it.value) return showToast('รายการนี้ยังไม่มีค่าให้คัดลอก', 'warning');
+            navigator.clipboard?.writeText(it.value);
+            showToast(`คัดลอก ${it.key} แล้ว`);
+          };
+          row.querySelector('.v-edit-btn').onclick = () => openVaultModal(it);
+          row.querySelector('.v-del-btn').onclick = async () => {
+            const ok = await confirmDialog({
+              title: `ลบ "${it.key}"`,
+              message: `ต้องการลบคีย์ "${it.key}" (${it.service}) ออกจากคลัง API ใช่หรือไม่?`,
+              confirmText: 'ลบเลย',
+            });
+            if (!ok) return;
+            vaultItems = vaultItems.filter((x) => x.id !== it.id);
+            vaultSelectedIds.delete(it.id);
+            await saveVault();
+            showToast(`ลบ ${it.key} แล้ว`, 'warning');
+          };
+          listEl.appendChild(row);
+        });
+      }
+
+      function openVaultModal(item) {
+        vaultEditingId = item ? item.id : null;
+        $('vaultModalTitle').textContent = item ? 'แก้ไข API Key' : 'เพิ่ม API Key ใหม่';
+        $('vmService').value = item ? (item.service || '') : '';
+        $('vmKey').value = item ? (item.key || '') : '';
+        $('vmValue').value = item ? (item.value || '') : '';
+        $('vmNote').value = item ? (item.note || '') : '';
+        $('vmSecret').checked = item ? Boolean(item.secret) : true;
+        $('vaultModal').showModal();
+      }
+
+      $('vaultAddBtn').onclick = () => openVaultModal(null);
+      $('vaultModalCloseBtn').onclick = () => $('vaultModal').close();
+      $('vaultModalCancelBtn').onclick = () => $('vaultModal').close();
+      $('vaultModalSaveBtn').onclick = async () => {
+        const key = $('vmKey').value.trim();
+        if (!key) return showToast('กรุณาใส่ชื่อตัวแปร (Key Name)', 'error');
+        const entry = {
+          id: vaultEditingId || ('api-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+          service: $('vmService').value.trim() || 'ทั่วไป',
+          key,
+          value: $('vmValue').value.trim(),
+          note: $('vmNote').value.trim(),
+          secret: $('vmSecret').checked,
+        };
+        if (vaultEditingId) {
+          vaultItems = vaultItems.map((x) => (x.id === vaultEditingId ? entry : x));
+        } else {
+          vaultItems.unshift(entry);
+        }
+        $('vaultModal').close();
+        await saveVault();
+        showToast(`บันทึก ${key} เรียบร้อยแล้ว`);
+      };
+
+      function getTargetVaultItems() {
+        return vaultSelectedIds.size > 0
+          ? vaultItems.filter((i) => vaultSelectedIds.has(i.id))
+          : vaultItems;
+      }
+
+      $('vaultCopyEnvBtn').onclick = () => {
+        const list = getTargetVaultItems().filter((i) => i.key);
+        if (!list.length) return showToast('ไม่มีรายการ API ให้คัดลอก', 'error');
+        const text = list.map((i) => `${i.key}=${i.value || ''}`).join('\n');
+        navigator.clipboard?.writeText(text);
+        showToast(`คัดลอก ${list.length} รายการเป็นรูปแบบ .env แล้ว — ส่งให้ทีมได้เลย!`);
+      };
+
+      $('vaultCopyJsonBtn').onclick = () => {
+        const list = getTargetVaultItems().filter((i) => i.key);
+        if (!list.length) return showToast('ไม่มีรายการ API ให้คัดลอก', 'error');
+        const obj = {};
+        list.forEach((i) => { obj[i.key] = i.value || ''; });
+        navigator.clipboard?.writeText(JSON.stringify(obj, null, 2));
+        showToast(`คัดลอก ${list.length} รายการเป็น JSON แล้ว`);
+      };
+
+      $('vaultRevealAllBtn').onclick = () => {
+        vaultRevealAll = !vaultRevealAll;
+        $('vaultRevealAllIcon').textContent = vaultRevealAll ? 'visibility_off' : 'visibility';
+        $('vaultRevealAllText').textContent = vaultRevealAll ? 'ซ่อนค่าความลับ' : 'แสดงค่าทั้งหมด';
+        renderVaultList();
+      };
+
+      $('vaultImportEnvBtn').onclick = async () => {
+        const raw = prompt('วางข้อความรูปแบบ .env (เช่น KEY=VALUE ทีละบรรทัด):');
+        if (!raw || !raw.trim()) return;
+        let added = 0;
+        raw.split(/\r?\n/).forEach((line) => {
+          const t = line.trim();
+          if (!t || t.startsWith('#') || !t.includes('=')) return;
+          const idx = t.indexOf('=');
+          const k = t.slice(0, idx).trim();
+          const v = t.slice(idx + 1).trim().replace(/^['"]|['"]$/g, '');
+          if (!k) return;
+          const existing = vaultItems.find((x) => x.key === k);
+          if (existing) {
+            existing.value = v;
+          } else {
+            const svc = k.startsWith('CLOUDINARY') ? 'Cloudinary'
+              : k.startsWith('SUPABASE') ? 'Supabase'
+              : k.startsWith('GITHUB') ? 'GitHub'
+              : k.startsWith('GEMINI') || k.startsWith('GOOGLE') ? 'Gemini AI'
+              : 'นำเข้าจาก .env';
+            vaultItems.push({
+              id: 'api-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              service: svc,
+              key: k,
+              value: v,
+              note: '',
+              secret: /SECRET|KEY|TOKEN|PASS/i.test(k),
+            });
+          }
+          added++;
+        });
+        if (added > 0) {
+          await saveVault();
+          showToast(`นำเข้า/อัปเดต ${added} รายการเรียบร้อยแล้ว`);
+        }
+      };
+
+      $('vaultSearchInput').oninput = renderVaultList;
+      $('vaultServiceFilter').onchange = renderVaultList;
+
+      $('svToggleGhTokenBtn').onclick = () => {
+        const inp = $('svGhToken');
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        $('svToggleGhTokenBtn').querySelector('span').textContent = show ? 'visibility_off' : 'visibility';
+      };
+
+      $('svSaveConnBtn').onclick = async () => {
+        cfg.proxyUrl = ($('svProxyUrl').value.trim() || defaultProxy).replace(/\/+$/, '');
+        cfg.ghUsername = $('svGhUser').value.trim() || 'S-Gyver';
+        cfg.ghToken = $('svGhToken').value.trim();
+        saveCfg();
+        if (cfg.ghToken) {
+          const ex = vaultItems.find((x) => x.key === 'GITHUB_TOKEN');
+          if (ex) ex.value = cfg.ghToken;
+          else vaultItems.push({ id: 'gh-token', service: 'GitHub', key: 'GITHUB_TOKEN', value: cfg.ghToken, note: 'Personal Access Token', secret: true });
+          await saveVault();
+        }
+        showToast('บันทึกการเชื่อมต่อเรียบร้อยแล้ว');
+        cldInitialized = false;
+        ghInitialized = false;
+        initCloudinary();
+        initGithub();
+      };
+
+      // Boot
+      initCloudinary();
+      initGithub();
+      loadVault();
+    })();
+  </script>
+</body>
+</html>
